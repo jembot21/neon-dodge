@@ -1,0 +1,40 @@
+<!-- Prompt: bikin game browser di mana pemain ngindarin meteor neon pakai arrow keys, skor naik tiap detik, makin lama makin cepat -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEON DODGE</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070914;color:#eafcff;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}body{display:grid;place-items:center}canvas{width:min(100vw,150vh);height:min(66.6667vw,100vh);display:block;background:#090d1b;image-rendering:pixelated;touch-action:none} 
+</style>
+</head>
+<body>
+<canvas id="game" width="960" height="540" aria-label="NEON DODGE game"></canvas>
+<script>
+(()=>{'use strict';
+const c=document.querySelector('#game'),x=c.getContext('2d'),W=c.width,H=c.height;
+const keys=new Set(), meteors=[]; let player={x:W/2,y:H-75,r:15},score=0,hi=0,alive=true,started=false,t=0,last=0,spawn=0;
+const rand=(a,b)=>a+Math.random()*(b-a);
+function reset(){meteors.length=0;player.x=W/2;player.y=H-75;score=0;t=0;spawn=0;alive=true;started=true}
+function begin(){if(!alive)reset();else started=true}
+addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys.add(e.key.toLowerCase());if(e.key===' '||e.key==='Enter')begin()});
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+c.addEventListener('pointerdown',begin);
+function glow(color,blur){x.shadowColor=color;x.shadowBlur=blur}
+function drawShip(){x.save();glow('#32f4ff',22);x.fillStyle='#31efff';x.strokeStyle='#d9ffff';x.lineWidth=2;x.beginPath();x.moveTo(player.x,player.y-20);x.lineTo(player.x+16,player.y+15);x.lineTo(player.x,player.y+9);x.lineTo(player.x-16,player.y+15);x.closePath();x.fill();x.stroke();x.restore()}
+function frame(now){const dt=Math.min(.04,(now-last)/1000||0);last=now;x.clearRect(0,0,W,H);x.fillStyle='#090d1b';x.fillRect(0,0,W,H);
+// starfield
+for(let i=0;i<72;i++){const sx=(i*137)%W,sy=(i*83+t*18)%H;x.fillStyle=i%5?'#17233c':'#35506f';x.fillRect(sx,sy,2,2)}
+if(started&&alive){t+=dt;score=Math.floor(t);hi=Math.max(hi,score);const speed=150+t*8,interval=Math.max(.18,.7-t*.012);spawn-=dt;if(spawn<=0){meteors.push({x:rand(24,W-24),y:-22,r:rand(12,24),v:speed*rand(.8,1.25),color:Math.random()<.55?'#ff3dc8':'#ff8a38'});spawn=interval}
+const dx=(keys.has('arrowright')||keys.has('d')?1:0)-(keys.has('arrowleft')||keys.has('a')?1:0),dy=(keys.has('arrowdown')||keys.has('s')?1:0)-(keys.has('arrowup')||keys.has('w')?1:0);player.x=Math.max(20,Math.min(W-20,player.x+dx*310*dt));player.y=Math.max(30,Math.min(H-24,player.y+dy*310*dt));
+for(let i=meteors.length-1;i>=0;i--){const m=meteors[i];m.y+=m.v*dt;x.save();glow(m.color,20);x.fillStyle=m.color;x.beginPath();x.arc(m.x,m.y,m.r,0,Math.PI*2);x.fill();x.strokeStyle='#ffe2fa';x.lineWidth=2;x.stroke();x.restore();if(Math.hypot(m.x-player.x,m.y-player.y)<m.r+10){alive=false}if(m.y>H+30)meteors.splice(i,1)}
+}else{for(const m of meteors){x.save();glow(m.color,18);x.fillStyle=m.color;x.beginPath();x.arc(m.x,m.y,m.r,0,7);x.fill();x.restore()}}
+drawShip();x.textBaseline='top';x.fillStyle='#4cf6ff';x.font='bold 18px monospace';x.fillText('SCORE',26,22);x.fillStyle='#f4fbff';x.font='bold 28px monospace';x.fillText(String(score).padStart(3,'0'),26,46);x.fillStyle='#ff5bd3';x.font='bold 15px monospace';x.fillText('HI '+String(hi).padStart(3,'0'),26,82);
+x.textAlign='center';x.fillStyle='#effcff';x.font='bold 27px monospace';x.fillText('NEON DODGE',W/2,20);
+if(!started||!alive){x.fillStyle='#060918d9';x.fillRect(190,195,580,150);x.strokeStyle=alive?'#32f4ff':'#ff3dc8';x.lineWidth=2;x.strokeRect(190,195,580,150);glow('#32f4ff',14);x.fillStyle=alive?'#43f5ff':'#ff55d2';x.font='bold 38px monospace';x.fillText(alive?'DODGE THE METEORS':'GAME OVER',W/2,224);x.shadowBlur=0;x.fillStyle='#eafcff';x.font='bold 17px monospace';x.fillText(alive?'ARROWS / WASD TO MOVE  ·  SPACE TO START':'SPACE OR CLICK TO RESTART',W/2,286)}
+x.textAlign='left';requestAnimationFrame(frame)}requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
